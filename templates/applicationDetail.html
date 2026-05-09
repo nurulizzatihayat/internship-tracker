@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.8.1/font/bootstrap-icons.min.css">
+</head>
+
+<body>
+<section id="cardapplication">
+    <input type="hidden" name="app_id" value="{{ app.id }}">
+    <div id="totalcard" class="card shadow-sm h-100 p-2">
+        <form action="/application" method="POST">
+            <input type="hidden" name="app_id" value="{{ app.id }}">
+            <!-- CARD HEADER -->
+            <div class="card-header rounded-3 d-flex justify-content-between align-items-center
+                {% if app.status == 'Accepted' or app.status == 'Offered' %} bg-success text-white
+                {% elif app.status == 'Rejected' %} bg-danger text-white
+                {% elif app.status == 'Interview' %}bg-warning
+                {% else %} bg-info text-white
+                {% endif %}">
+                <div><strong><i class="bi bi-building pe-2"></i>{{ app.company }}</strong></div>
+                <div>
+                    <select name="status" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+                        <option value="Listed" {% if app.status == 'Listed' %}selected{% endif %}>Listed</option>
+                        <option value="Applied" {% if app.status == 'Applied' %}selected{% endif %}>Applied</option>
+                        <option value="Interview" {% if app.status == 'Interview' %}selected{% endif %}>Interview</option>
+                        <option value="Offered" {% if app.status == 'Offered' %}selected{% endif %}>Offered</option>
+                        <option value="Rejected" {% if app.status == 'Rejected' %}selected{% endif %}>Rejected</option>
+                        <option value="Accepted" {% if app.status == 'Accepted' %}selected{% endif %}>Accepted</option>
+                    </select>
+                </div>
+            </div>
+        </form>
+        
+        <form action="/manage/{{app.id}}" method="POST">
+            <!-- CARD BODY -->
+            <div class="card-body">
+                <!-- ROLE -->
+                <div class="mb-3 input-group">
+                    <span class="input-group-text"> <i class="bi bi-briefcase"></i></span>
+                    <input type="text" class="form-control" value="{{ app.role }}" name="role">
+                </div>
+
+                <!-- LOCATION -->
+                <div class="mb-3 input-group">
+                    <span class="input-group-text">
+                        <i class="bi bi-geo-alt"></i>
+                    </span>
+                    <input type="text" class="form-control" value="{{ app.location }}" name="location">
+                </div>
+
+                <!-- NOTES -->
+                <div class="input-group">
+                    <span class="input-group-text">
+                        <i class="bi bi-journal-text"></i>
+                    </span>
+                    <textarea class="form-control" rows="2" name="notes">{{ app.notes }}</textarea>
+                </div>
+            </div>
+
+            <!-- CARD FOOTER -->
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <small class="text-light">
+                    <i class="bi bi-clock-history"></i>
+                    Last Updated: {{ app.last_updated }}
+                </small>
+
+                <div class="d-flex gap-2">
+                    <!-- UPDATE -->
+                    <button type="submit" name="updatebtn" class="btn btn-success btn-sm">
+                        <i class="bi bi-save"></i>
+                    </button>
+        
+                    <!-- DELETE -->
+                    <button type="submit" name="deletebtn" class="btn btn-danger btn-sm">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>
