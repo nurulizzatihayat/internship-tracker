@@ -1,12 +1,16 @@
-from flask import Flask, render_template, request, redirect, session, flash
+from flask import Flask, render_template, request, redirect, session, flash, url_for
+from itsdangerous import URLSafeTimedSerializer
 from config import Config
 from models import db, User, Application
 from werkzeug.security import generate_password_hash, check_password_hash
+from flask_mail import Mail, Message
 
 app = Flask(__name__)
 app.config.from_object(Config)
 app.secret_key = "careerwoman"
 
+mail = Mail(app)
+mail.init_app(app)    
 db.init_app(app)
 
 #Dashboard
@@ -119,7 +123,92 @@ def logout():
     session.clear()
     return redirect("/login")
 
-#view application
+#Forgot password
+@app.route('/forgotpassword', methods=['GET', 'POST'])
+def forgotpassword():
+    if request.method == 'POST':
+        email = request.form['email']
+        user = User.query.filter_by(email=email).first()
+
+        if not user:
+            flash("Email not found.", "danger")
+            return redirect(url_for('forgotpassword'))
+
+        serializer = URLSafeTimedSerializer(app.config['SECRET_KEY'])
+        token = serializer.dumps(email, salt='password-reset-salt')
+        reset_url = url_for('resetpassword', token=token, _external=True )
+
+        try:
+            with open("static/reset-pwd.txt", "r") as file:
+                email_body = file.read()
+                email_body = email_body.replace("{{ url }}",  reset_url )
+
+            msg = Message(
+                subject="Password Reset Request",
+                recipients=[email],
+                body=email_body
+            )
+
+            mail.send(msg)
+
+            flash("Password reset email sent successfully.", "success" )
+            return redirect(url_for('login'))
+
+        except Exception as e:
+            flash(f"Error sending email: {str(e)}", "danger")
+            return redirect(url_for('forgotpassword'))
+        
+    return render_template('forgotpassword.html')
+
+#Reset password
+@app.route('/forgotpassword/<token>', methods=['GET', 'POST'])
+def resetpassword(token):
+    serializer = URLSafeTimedSerializer(app.config['SECRET_KEY'])
+    try:
+        email = serializer.loads(token, salt='password-reset-salt', max_age=3600 )
+
+    except:
+        flash("Reset link expired or invalid.", "danger")
+        return redirect(url_for('forgotpassword'))
+
+    if request.method == 'POST':
+        password = request.form['password']
+        hashed_password = generate_password_hash(password)
+        user = User.query.filter_by(email=email).first()
+        user.pwd = hashed_password
+        db.session.commit()
+        flash("Password updated successfully.", "success")
+        return redirect(url_for('login'))
+    return render_template('resetpassword.html', token=token)
+
+#Bug report
+@app.route('/reportbug', methods=['GET', 'POST'])
+def reportbug():
+    if request.method == 'POST':
+        bug_description = request.form['bug_description']
+        try:
+            with open("static/bugreport.txt", "r") as file:
+                email_body = file.read()
+                email_body = email_body.replace("{{ description }}",  bug_description )
+
+            msg = Message(
+                subject="New Bug Report",
+                recipients=[app.config['MAIL_USERNAME']],
+                body=email_body
+            )
+
+            mail.send(msg)
+
+            flash("Bug report sent successfully.", "success" )
+            return redirect("/")
+
+        except Exception as e:
+            flash(f"Error sending bug report: {str(e)}", "danger")
+            return redirect("/reportbug")
+        
+    return render_template('bugreport.html')
+
+#View application
 @app.route("/application", methods=["GET", "POST"])
 def application():
     if "username_session" not in session:
@@ -164,7 +253,7 @@ def application():
         search_query=search_query
     )
 
-#add application
+#Add application
 @app.route("/addApplication", methods=["GET", "POST"])
 def add():
     if request.method == 'POST':
@@ -188,6 +277,7 @@ def add():
         flash("Application added successfully!", "success")
     return redirect("/application")
 
+#Manage application (update/delete)
 @app.route("/manage/<int:id>", methods=["POST"])
 def manage(id):
 
